@@ -1,66 +1,30 @@
-## Foundry
+# Barney Lending Protocol (BLP)
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+An architecture-first DeFi lending protocol inspired by Aave V3.
 
-Foundry consists of:
+## Mission
 
--   **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
--   **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
--   **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
--   **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+Understand how Aave V3 works under the hood and independently design and implement a lending protocol using the most important lending and risk-management mechanisms.
 
-## Documentation
+## Engineering Philosophy
 
-https://book.getfoundry.sh/
+- Understand before implementing.
+- Design before coding.
+- Never blindly copy Aave.
+- Understand the mathematics behind every mechanism.
+- Test protocol invariants.
+- Defend architectural decisions.
 
-## Usage
+## Development Stack
 
-### Build
+- Solidity
+- Foundry
+- Git & GitHub
 
-```shell
-$ forge build
-```
+## Current Milestone
 
-### Test
+**Milestone 01: Understand and Design Reserve Architecture**
 
-```shell
-$ forge test
-```
+## Project Status
 
-### Format
-
-```shell
-$ forge fmt
-```
-
-### Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+Research and architecture design.
