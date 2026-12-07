@@ -1,28 +1,37 @@
 # Barney Lending Protocol (BLP)
 
-An architecture-first DeFi lending protocol inspired by Aave V3.
+**An independently designed DeFi lending protocol built with Solidity and Foundry, informed by the architecture and engineering principles of Aave V3.**
 
-## Mission
+BLP explores the engineering behind decentralized lending markets, including reserve management, liquidity accounting, interest accrual, variable debt, collateral risk and liquidation mechanisms.
 
-Understand how Aave V3 works under the hood and independently design and implement a lending protocol using its most important lending, accounting and risk-management mechanisms.
+The objective is not to clone Aave. It is to understand the architectural decisions behind established lending protocols and independently design, implement and test their fundamental mechanisms.
 
-**Our objective is not to clone Aave. It is to understand its engineering decisions and build our own protocol with sound architectural reasoning.**
+## Project Objectives
 
-## Engineering Philosophy
+- Design and implement a modular DeFi lending protocol.
+- Understand reserve-level and user-level accounting.
+- Implement scaled balances and interest-bearing indexes.
+- Develop lending, borrowing and repayment mechanisms.
+- Understand collateral valuation and liquidation mathematics.
+- Apply security-focused engineering and invariant-driven testing.
+- Evaluate architectural trade-offs and justify implementation decisions.
 
-- Understand before implementing.
-- Design before coding.
-- Never blindly copy Aave.
-- Understand the mathematics behind every mechanism.
-- Test protocol invariants, not just happy paths.
-- Identify vulnerabilities and failure modes.
-- Defend architectural decisions.
+## Engineering Principles
 
-## Development Stack
+- **Understand before implementing:** Investigate the mechanism before writing code.
+- **Design before coding:** Establish responsibilities and data flow before implementation.
+- **Independent architecture:** Do not blindly reproduce Aave's implementation.
+- **Mathematical correctness:** Understand the financial calculations behind each mechanism.
+- **Invariant-driven testing:** Test accounting properties, not just expected execution paths.
+- **Security-first reasoning:** Identify attack surfaces, assumptions and failure modes.
+- **Engineering accountability:** Every significant architectural decision must have a defensible reason.
+
+## Technology Stack
 
 - Solidity
 - Foundry
-- Git & GitHub
+- Ethereum Virtual Machine (EVM)
+- Git and GitHub
 
 ---
 
@@ -32,7 +41,7 @@ Understand how Aave V3 works under the hood and independently design and impleme
 
 A reserve is the protocol's accounting and configuration unit for managing a particular supported asset.
 
-Each supported asset has its own reserve state. For example, USDC and WETH have independent reserve configurations, liquidity, debt and interest accounting.
+Each supported asset maintains independent reserve state. For example, USDC and WETH have separate liquidity, debt, interest accounting and reserve configuration.
 
 A reserve is not necessarily a separate contract. The LendingPool manages multiple reserves.
 
@@ -47,8 +56,6 @@ BLP separates shared data structures from the logic that operates on them.
 | `LendingPool.sol` | Coordinates user-facing lending operations. |
 
 The initial reserve structure is `ReserveData`.
-
-It contains:
 
 | Field | Type | Responsibility |
 |---|---|---|
@@ -66,7 +73,7 @@ It contains:
 
 Both indexes initialize to `1e27` (RAY).
 
-The underlying asset address is used as the key in the LendingPool's reserve mapping:
+The underlying asset address identifies the reserve through the LendingPool's mapping:
 
 ```solidity
 mapping(address asset => DataTypes.ReserveData) internal reserves;
@@ -74,7 +81,7 @@ mapping(address asset => DataTypes.ReserveData) internal reserves;
 
 This avoids unnecessarily duplicating the underlying asset address inside `ReserveData`.
 
-### 1.2 Scaled Balances and Current Claims
+### 1.2 Scaled Balances and Interest Accrual
 
 BLP uses scaled balances and reserve indexes to account for accrued interest without continuously updating every user's balance.
 
@@ -98,9 +105,9 @@ Where:
 RAY = 1e27;
 ```
 
-The scaled balance is the accounting balance before applying accrued interest through the index.
+A scaled balance represents the underlying accounting quantity before applying the relevant reserve index.
 
-The current balance includes the interest reflected by the index.
+The current balance reflects accrued interest through that index.
 
 ### 1.3 Aggregate Reserve Accounting
 
@@ -109,9 +116,7 @@ BLP must expose two important reserve-level metrics:
 - `totalSupplied`: current aggregate supplier claims, including accrued interest.
 - `totalBorrowed`: current aggregate variable debt, including accrued interest.
 
-We will derive these values rather than independently maintaining duplicate current totals inside `ReserveData`.
-
-The initial accounting model is:
+The initial design derives these values rather than independently maintaining duplicate current totals inside `ReserveData`.
 
 ```text
 Total Supplied =
@@ -123,13 +128,13 @@ Total Borrowed =
     Variable Debt Aggregate Scaled Supply × Variable Borrow Index / RAY
 ```
 
-The aToken and VariableDebtToken will be the authoritative sources of their respective aggregate scaled balances.
+The aToken and VariableDebtToken are intended to be the authoritative sources of their respective aggregate scaled balances.
 
-This design avoids duplicated accounting state that could become inconsistent when reserve indexes change.
+This avoids duplicated accounting state that could become inconsistent when reserve indexes change.
 
-**Important distinction:** Total supplier claims are not necessarily equal to immediately available underlying liquidity. Some supplied assets may already have been borrowed.
+**Important distinction:** Aggregate supplier claims are not necessarily equal to immediately available underlying liquidity. Some supplied assets may already have been borrowed.
 
-### 1.4 Why Reserve Indexes?
+### 1.4 Reserve Indexes and Lazy Accounting
 
 Reserve indexes allow interest to accrue without iterating through every supplier or borrower.
 
@@ -141,35 +146,39 @@ Instead of updating every user's balance:
 
 This is a form of lazy accounting.
 
-The stored index may be updated when a relevant reserve operation occurs. A view can calculate a projected current index without writing to storage.
+Stored indexes are updated during relevant reserve operations. View functions can calculate projected current indexes without writing to storage.
 
-### 1.5 Reserve Component Responsibilities
+### 1.5 Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| LendingPool | Coordinates supply, withdraw, borrow and repay. |
-| DataTypes | Defines shared data structures. |
-| ReserveLogic | Handles reserve state and index updates. |
-| aToken | Represents supplier claims. |
-| VariableDebtToken | Represents borrower obligations. |
+| `LendingPool` | Coordinates supply, withdrawal, borrowing and repayment. |
+| `DataTypes` | Defines shared protocol data structures. |
+| `ReserveLogic` | Handles reserve state and index updates. |
+| `aToken` | Represents supplier claims. |
+| `VariableDebtToken` | Represents borrower obligations. |
 
-Risk parameters, interest-rate models, oracle configuration, supply caps and borrow caps will be designed as their respective components are developed.
+Interest-rate models, oracle configuration, collateral risk parameters, supply caps and borrow caps will be designed as their respective components are developed.
 
 ---
 
-# Implementation Priorities
+# Implementation Roadmap
 
 ## Tier 1 — Core Lending Engine
+
+The foundation of the protocol.
 
 1. Reserve management
 2. Supply and withdrawal
 3. aToken accounting
 4. Borrowing and repayment
 5. Variable debt accounting
-6. Interest rate models
+6. Interest-rate models
 7. Liquidity and borrow indexes
 
 ## Tier 2 — Risk Engine
+
+The mechanisms responsible for managing collateral and borrower solvency.
 
 1. Collateral valuation
 2. Loan-to-Value (LTV)
@@ -179,14 +188,14 @@ Risk parameters, interest-rate models, oracle configuration, supply caps and bor
 6. Liquidation mathematics
 7. Liquidation execution
 
-## Tier 3 — Advanced Primitives
+## Tier 3 — Advanced Financial Primitives
 
 1. Flash loans
 2. Atomic execution
 3. Flash loan repayment
 4. Leverage and position composition
 
-## Tier 4 — Additional Architecture
+## Tier 4 — Additional Protocol Architecture
 
 - E-Mode
 - Isolation Mode
@@ -194,32 +203,48 @@ Risk parameters, interest-rate models, oracle configuration, supply caps and bor
 - Governance and reserve configuration
 - Advanced liquidation optimizations
 
+This roadmap prioritizes the mechanisms that provide the greatest architectural value. BLP does not aim to reproduce every Aave V3 feature.
+
 ---
 
 # Testing & Security
 
-Testing will cover:
+Testing is a core part of the engineering process.
 
-- Unit tests for individual mechanisms.
-- Integration tests for interactions between components.
-- Fuzz tests for unexpected inputs and edge cases.
-- Invariant tests for protocol-wide accounting properties.
-- Security reviews of attack surfaces, access control and failure modes.
+The testing strategy includes:
 
-Passing tests does not automatically make the protocol production-ready. Production deployment requires independent security, economic and operational assessments.
+- **Unit tests:** Verify individual functions and mechanisms.
+- **Integration tests:** Verify interactions between protocol components.
+- **Fuzz tests:** Explore unexpected inputs and edge cases.
+- **Invariant tests:** Verify protocol-wide accounting and state properties.
+- **Security analysis:** Examine attack surfaces, access control, external interactions and failure modes.
+
+Passing tests does not automatically make a protocol production-ready.
+
+Production deployment would require independent security, economic and operational assessments.
 
 ---
 
-# Current Development Milestone
+# Development Status
 
-**Milestone 01 — Reserve Architecture**
+**Current milestone: Reserve Architecture**
 
 - [x] Repository initialized.
 - [x] Foundry environment configured.
-- [x] Reserve data model designed.
+- [x] Initial reserve data model designed.
 - [ ] `DataTypes.sol` implementation committed.
 - [ ] Reserve accounting design finalized.
 - [ ] `ReserveLogic.sol` implemented.
 - [ ] Reserve accounting unit tests completed.
 
-**Current focus:** Establish correct reserve accounting before implementing user-facing lending operations.
+**Current focus:** Establish correct reserve accounting and interest-index behavior before implementing user-facing lending operations.
+
+---
+
+## Project Philosophy
+
+BLP is an exercise in independent protocol engineering.
+
+The objective is to understand how lending systems work from first principles, implement their fundamental mechanisms, investigate their security properties and defend the architectural decisions behind them.
+
+**Understand the system. Design the architecture. Implement the mechanisms. Test the invariants.**
